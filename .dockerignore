@@ -1,0 +1,8 @@
+# Solo entra al build lo que el Dockerfile copia. Nunca el .env.
+*
+!go.mod
+!go.sum
+!cmd
+!internal
+!web
+!data/politicas

@@ -6,7 +6,15 @@ Asistente de compras con IA para Bellanala, una tienda pequeña: responde precio
 
 ## Estado
 
-Hoy funciona la carga del catálogo (Markdown) a PostgreSQL con pandas y Liquibase. El asistente todavía está por construir.
+Primera versión del asistente:
+
+- Chat web que responde precios, explica cómo comprar y prepara el pedido para WhatsApp.
+- Servidor MCP con herramientas de solo lectura sobre el catálogo.
+- Router con dos rutas: catálogo y pedidos.
+- Guardrail de entrada: límite de tamaño, patrones de prompt injection y ocultado de datos personales.
+- Claude o un modelo local (LM Studio), elegido en `.env`.
+
+Todavía no: RAG, caché de respuestas, guardrails de salida, métricas ni Kubernetes. Ver la [arquitectura](docs/arquitectura.md).
 
 ## Cargar el catálogo (PowerShell)
 
@@ -24,3 +32,20 @@ make migrate
 ```
 
 Después elige **Run → Run All Cells** en Jupyter.
+
+## Levantar el asistente
+
+Con el catálogo ya cargado, pon `ANTHROPIC_API_KEY` en `.env` (nunca lo subas) y ejecuta:
+
+```powershell
+make app
+```
+
+Abre http://localhost:8080. Usa `make logs` para ver errores, `make test` para los tests de Go (usan un modelo falso, no gastan tokens) y `make down` para apagar.
+
+## Usar un modelo local (sin costo)
+
+1. En LM Studio, carga un modelo que soporte herramientas y enciende el servidor (pestaña Developer, puerto 1234).
+2. Abre http://localhost:1234/v1/models y copia el `id` del modelo.
+3. En `.env` pon `LLM_PROVEEDOR=local` y `LLM_MODEL_LOCAL=<id>`.
+4. Ejecuta `make app`.
