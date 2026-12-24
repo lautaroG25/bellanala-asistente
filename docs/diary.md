@@ -38,3 +38,10 @@
 
 - A second adapter talks to any OpenAI-compatible server (LM Studio), selected with `LLM_PROVEEDOR`. The core did not change.
 - Local models have no daily token limit.
+
+## 2026-12-24: metrics
+
+- The core measures through an interface; tests use fake metrics.
+- No metric carries message text or customer data.
+- Counters start at 0 so the alert does not miss the first events.
+- Langfuse comes later: it needs more resources and stores conversations.

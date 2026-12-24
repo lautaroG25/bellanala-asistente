@@ -1,0 +1,10 @@
+groups:
+  - name: asistente
+    rules:
+      # 10 usuarios bloqueados 3 veces cada uno en 20 segundos.
+      - alert: DemasiadosBloqueos
+        expr: sum(increase(asistente_bloqueos_total[20s])) >= 30
+        labels:
+          severidad: alta
+        annotations:
+          resumen: "30 o más mensajes bloqueados en 20 segundos"

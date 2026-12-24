@@ -14,7 +14,7 @@ Primera versión del asistente:
 - Guardrail de entrada: límite de tamaño, patrones de prompt injection y ocultado de datos personales.
 - Claude o un modelo local (LM Studio), elegido en `.env`.
 
-Todavía no: RAG, caché de respuestas, guardrails de salida, métricas ni Kubernetes. Ver la [arquitectura](docs/arquitectura.md).
+Todavía no: RAG, caché de respuestas, guardrails de salida, ni Kubernetes. Ver la [arquitectura](docs/arquitectura.md).
 
 ## Cargar el catálogo (PowerShell)
 
@@ -49,3 +49,14 @@ Abre http://localhost:8080. Usa `make logs` para ver errores, `make test` para l
 2. Abre http://localhost:1234/v1/models y copia el `id` del modelo.
 3. En `.env` pon `LLM_PROVEEDOR=local` y `LLM_MODEL_LOCAL=<id>`.
 4. Ejecuta `make app`.
+
+## Métricas
+
+```powershell
+docker compose --env-file .env -f deploy/compose/compose.yaml up -d --build app prometheus grafana
+```
+
+- Grafana: http://localhost:3000 (usuario `admin`, contraseña `GRAFANA_PASSWORD`), panel "Asistente Bellanala".
+- Prometheus: http://localhost:9090, con la alerta `DemasiadosBloqueos` en la pestaña Alerts.
+
+No se guarda el texto de los mensajes.
