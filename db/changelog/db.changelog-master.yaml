@@ -1,0 +1,48 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-crear-producto
+      author: lautaroG25
+      changes:
+        - createTable:
+            tableName: producto
+            columns:
+              - column: {name: id, type: varchar(80), constraints: {primaryKey: true, nullable: false}}
+              - column: {name: nombre, type: varchar(120), constraints: {nullable: false}}
+              - column: {name: categoria, type: varchar(60), constraints: {nullable: false}}
+              - column: {name: resumen, type: varchar(300), constraints: {nullable: false}}
+              - column: {name: descripcion, type: text, constraints: {nullable: false}}
+              - column: {name: precio, type: int}
+              - column: {name: orden, type: int, constraints: {nullable: false}}
+  - changeSet:
+      id: 002-crear-variante-e-imagen
+      author: lautaroG25
+      changes:
+        - createTable:
+            tableName: variante
+            columns:
+              - column: {name: producto_id, type: varchar(80), constraints: {nullable: false, primaryKey: true, foreignKeyName: fk_variante_producto, references: producto(id)}}
+              - column: {name: posicion, type: int, constraints: {nullable: false, primaryKey: true}}
+              - column: {name: etiqueta, type: varchar(80), constraints: {nullable: false}}
+              - column: {name: precio, type: int, constraints: {nullable: false}}
+        - createTable:
+            tableName: imagen
+            columns:
+              - column: {name: producto_id, type: varchar(80), constraints: {nullable: false, primaryKey: true, foreignKeyName: fk_imagen_producto, references: producto(id)}}
+              - column: {name: posicion, type: int, constraints: {nullable: false, primaryKey: true}}
+              - column: {name: ruta, type: varchar(200), constraints: {nullable: false}}
+  - changeSet:
+      id: 003-vista-catalogo
+      author: lautaroG25
+      changes:
+        - createView:
+            viewName: producto_catalogo
+            selectQuery: >
+              SELECT p.id, p.nombre, p.categoria, p.resumen, p.descripcion, p.orden,
+                     COALESCE(p.precio, MIN(v.precio)) AS precio_desde,
+                     COUNT(v.posicion) > 0 AS tiene_variantes
+              FROM producto p
+              LEFT JOIN variante v ON v.producto_id = p.id
+              GROUP BY p.id
+      rollback:
+        - dropView:
+            viewName: producto_catalogo

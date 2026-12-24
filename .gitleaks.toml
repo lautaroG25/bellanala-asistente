@@ -1,0 +1,29 @@
+title = "bellanala"
+
+# Reglas de claves y tokens que trae gitleaks
+[extend]
+useDefault = true
+
+[[rules]]
+id = "email"
+description = "Correo electrónico"
+regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'''
+[[rules.allowlists]]
+regexes = ['''@example\.(com|org)$''', '''@users\.noreply\.github\.com$''']
+
+[[rules]]
+id = "ip-publica"
+description = "Dirección IP que no es local ni privada"
+regex = '''\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b'''
+[[rules.allowlists]]
+regexes = ['''^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.0\.0\.0)''']
+
+[[rules]]
+id = "ruta-personal"
+description = "Ruta con el nombre de usuario del equipo"
+regex = '''(?i)[a-z]:[\\/]+users[\\/]+[^\\/\s"']+'''
+
+[[rules]]
+id = "direccion-postal"
+description = "Posible dirección postal (heurística)"
+regex = '''(?i)\b(?:calle|avenida|av\.|pasaje)\s+[a-záéíóúñ.]+(?:\s+[a-záéíóúñ.]+){0,3}\s+\d{2,5}\b'''
