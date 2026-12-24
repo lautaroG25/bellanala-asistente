@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asistente Bellanala</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header>
+    <h1>Bellanala</h1>
+    <a id="humano" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+  </header>
+  <main id="chat" aria-live="polite"></main>
+  <form id="formulario">
+    <label for="mensaje" class="oculto">Tu consulta</label>
+    <input id="mensaje" autocomplete="off" maxlength="500" placeholder="¿Cuánto sale el set matero?" required>
+    <button>Enviar</button>
+  </form>
+  <script src="app.js"></script>
+</body>
+</html>

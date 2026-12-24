@@ -1,0 +1,74 @@
+# Architecture
+
+**English** | [Español](arquitectura.md)
+
+This document describes what already exists and is updated at every stage. Code names are in Spanish.
+
+It is a modular monolith with a hexagonal architecture: the core defines interfaces (ports) and everything external implements them (adapters). It is wired in one place, `cmd/asistente/main.go`.
+
+```mermaid
+flowchart TB
+    nav["Web chat (browser)"] -->|"POST /api/chat"| http[adaptadores/web]
+    http --> srv["asistente: service"]
+    srv --> g[guardrails]
+    srv --> r[router]
+    srv -->|LLM port| claude[adaptadores/claude] --> api[Claude API]
+    srv -->|LLM port| loc[adaptadores/local] --> lms[LM Studio]
+    srv -->|Tools port| cli["adaptadores/mcp: client"]
+    cli -->|in-memory MCP| mcp["adaptadores/mcp: server"]
+    mcp --> cat[catalogo]
+    mcp --> ped[pedidos]
+    ped --> cat
+    cat -->|Repository port| pg[adaptadores/postgres] --> db[(PostgreSQL)]
+    md[Markdown] --> nb[Notebook pandas] --> db
+    lb[Liquibase] -->|schema| db
+    nav -->|wa.me link| wa[WhatsApp]
+```
+
+## Folders
+
+| Folder | Purpose |
+|---|---|
+| `internal/catalogo` | Products, variants and search |
+| `internal/pedidos` | Calculates prices and writes the order text |
+| `internal/guardrails` | Checks the message and masks personal data |
+| `internal/asistente` | Router, token limit and conversation with the model |
+| `internal/adaptadores/claude` | Anthropic Messages API |
+| `internal/adaptadores/local` | Local models (OpenAI-compatible API) |
+| `internal/adaptadores/mcp` | MCP server and client |
+| `internal/adaptadores/postgres` | Reads the catalog |
+| `internal/adaptadores/web` | HTTP API |
+| `web` | Chat (HTML, CSS and JavaScript, embedded in the binary) |
+| `data/politicas` | Purchase conditions read by the assistant |
+
+## Path of a message
+
+1. **Input guardrail:** rejects empty messages, messages over 500 characters or with injection patterns, and masks emails, phones, national IDs, tax IDs, cards and bank accounts.
+2. **Handoff:** if the customer asks for a person, it answers with WhatsApp without calling the model.
+3. **Catalog purchase:** if the customer asks how to buy something that is not customized, it gives the contact without calling the model.
+4. **Daily limit:** once tokens run out, it points to WhatsApp.
+5. **Router:** picks `catalogo` or `pedidos`; with no clues it keeps the previous route.
+6. **Model and tools:** at most 5 calls per message.
+
+## Router
+
+| Route | Tools | Extra context |
+|---|---|---|
+| catalogo | buscar_productos, ver_producto, listar_categorias | |
+| pedidos | the same plus preparar_pedido | purchase conditions |
+
+## MCP
+
+The tools only read: `preparar_pedido` builds a text and sends or stores nothing. To use the server from another MCP client, the command is `asistente mcp` (stdio transport). It is not exposed over the network.
+
+## Security
+
+- The Claude key only lives in `.env`.
+- The browser never renders the model's answer as HTML.
+- The history sent by the browser is filtered again.
+- The API only accepts JSON and the app only listens on your machine.
+- Logs do not store messages.
+
+## Pending
+
+RAG with Qdrant, Redis cache, output guardrails, evals, metrics (Prometheus, Grafana, Langfuse), Kubernetes.
