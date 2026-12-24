@@ -1,0 +1,40 @@
+# Diario de desarrollo
+
+[English](diary.md) | **Español**
+
+## 2026-12-24: el catálogo pasa a una base de datos
+
+**Aclaración:** este paso tiene un fin **didáctico**. Con 21 productos, leer los Markdown directamente desde Go sería suficiente. Agregar un notebook, PostgreSQL y Liquibase es sobreingeniería a propósito, para practicar y mostrar:
+
+- Limpieza y validación de datos con pandas.
+- Esquema versionado con Liquibase (changelog, changesets y rollback).
+
+**Decisiones**
+
+- Los Markdown siguen siendo la fuente de los datos.
+- Liquibase solo maneja el esquema; los datos los carga el notebook.
+- La carga reemplaza todo en una transacción.
+- Se usa Liquibase 4.33, una versión con licencia Apache 2.0.
+
+## 2026-12-24: primera versión del asistente
+
+**Decisiones**
+
+- Monolito modular con puertos y adaptadores: el núcleo no conoce Claude, MCP, PostgreSQL ni HTTP.
+- Las herramientas son un servidor MCP real. Dentro de la aplicación se conecta en memoria; `asistente mcp` lo expone por stdio.
+- El router usa reglas simples en vez de un modelo: no gasta tokens y es fácil de testear.
+- Los precios de un pedido los calcula el código; el modelo solo elige productos y cantidades.
+- El nombre del cliente se agrega en el navegador y nunca llega al servidor ni al modelo.
+- Claude se llama con la librería HTTP estándar, sin SDK.
+
+**Límites conocidos**
+
+- Los patrones contra prompt injection son una primera barrera y se pueden esquivar.
+- El límite diario de tokens vive en memoria y se reinicia con la aplicación.
+- No se detectan nombres ni direcciones escritos en el chat.
+- No hay límite de consultas por usuario, por eso la aplicación solo escucha en localhost.
+
+**Modelos locales**
+
+- Un segundo adaptador habla con cualquier servidor compatible con OpenAI (LM Studio) y se elige con `LLM_PROVEEDOR`. El núcleo no cambió.
+- El modelo local no tiene límite diario de tokens.

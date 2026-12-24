@@ -1,0 +1,74 @@
+# Arquitectura
+
+[English](architecture.md) | **Español**
+
+Este documento describe lo que ya existe y se actualiza en cada etapa.
+
+Es un monolito modular con arquitectura hexagonal: el núcleo define interfaces (puertos) y todo lo externo las implementa (adaptadores). Se arma en un solo lugar, `cmd/asistente/main.go`.
+
+```mermaid
+flowchart TB
+    nav["Chat web (navegador)"] -->|"POST /api/chat"| http[adaptadores/web]
+    http --> srv["asistente: servicio"]
+    srv --> g[guardrails]
+    srv --> r[router]
+    srv -->|puerto LLM| claude[adaptadores/claude] --> api[API de Claude]
+    srv -->|puerto LLM| loc[adaptadores/local] --> lms[LM Studio]
+    srv -->|puerto Herramientas| cli["adaptadores/mcp: cliente"]
+    cli -->|MCP en memoria| mcp["adaptadores/mcp: servidor"]
+    mcp --> cat[catalogo]
+    mcp --> ped[pedidos]
+    ped --> cat
+    cat -->|puerto Repositorio| pg[adaptadores/postgres] --> db[(PostgreSQL)]
+    md[Markdown] --> nb[Notebook pandas] --> db
+    lb[Liquibase] -->|esquema| db
+    nav -->|enlace wa.me| wa[WhatsApp]
+```
+
+## Carpetas
+
+| Carpeta | Qué hace |
+|---|---|
+| `internal/catalogo` | Productos, variantes y búsqueda |
+| `internal/pedidos` | Calcula precios y arma el texto del pedido |
+| `internal/guardrails` | Revisa el mensaje y oculta datos personales |
+| `internal/asistente` | Router, límite de tokens y conversación con el modelo |
+| `internal/adaptadores/claude` | Messages API de Anthropic |
+| `internal/adaptadores/local` | Modelos locales (API compatible con OpenAI) |
+| `internal/adaptadores/mcp` | Servidor y cliente MCP |
+| `internal/adaptadores/postgres` | Lectura del catálogo |
+| `internal/adaptadores/web` | API HTTP |
+| `web` | Chat (HTML, CSS y JavaScript, incluido en el binario) |
+| `data/politicas` | Condiciones de compra que lee el asistente |
+
+## Recorrido de un mensaje
+
+1. **Guardrail de entrada:** rechaza mensajes vacíos, de más de 500 caracteres o con patrones de inyección, y reemplaza mails, teléfonos, DNI, CUIT, tarjetas y CBU.
+2. **Derivación:** si piden una persona, responde con WhatsApp sin llamar al modelo.
+3. **Compra de catálogo:** si preguntan cómo comprar algo que no es personalizado, da el contacto sin llamar al modelo.
+4. **Límite diario:** al agotar los tokens, deriva a WhatsApp.
+5. **Router:** elige `catalogo` o `pedidos`; sin pistas, mantiene la ruta anterior.
+6. **Modelo y herramientas:** como máximo 5 llamadas por mensaje.
+
+## Router
+
+| Ruta | Herramientas | Contexto extra |
+|---|---|---|
+| catalogo | buscar_productos, ver_producto, listar_categorias | |
+| pedidos | las anteriores y preparar_pedido | condiciones de compra |
+
+## MCP
+
+Las herramientas solo leen: `preparar_pedido` arma un texto y no envía ni guarda nada. Para usar el servidor desde otro cliente MCP, el comando es `asistente mcp` (transporte stdio). No se publica por red.
+
+## Seguridad
+
+- La clave de Claude solo está en `.env`.
+- El navegador nunca interpreta como HTML lo que responde el modelo.
+- El historial que manda el navegador se vuelve a filtrar.
+- La API solo acepta JSON y la aplicación escucha solo en tu equipo.
+- Los logs no guardan los mensajes.
+
+## Pendiente
+
+RAG con Qdrant, caché con Redis, guardrails de salida, evaluaciones, métricas (Prometheus, Grafana, Langfuse) y Kubernetes.
