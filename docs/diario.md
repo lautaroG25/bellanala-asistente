@@ -38,3 +38,10 @@
 
 - Un segundo adaptador habla con cualquier servidor compatible con OpenAI (LM Studio) y se elige con `LLM_PROVEEDOR`. El núcleo no cambió.
 - El modelo local no tiene límite diario de tokens.
+
+## 2026-12-24: métricas
+
+- El núcleo mide a través de una interfaz; los tests usan métricas falsas.
+- Ninguna métrica lleva el texto de los mensajes ni datos del cliente.
+- Los contadores empiezan en 0 para que la alerta no pierda los primeros eventos.
+- Langfuse queda para más adelante: usa más recursos y guarda conversaciones.

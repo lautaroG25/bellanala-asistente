@@ -69,6 +69,22 @@ Las herramientas solo leen: `preparar_pedido` arma un texto y no envía ni guard
 - La API solo acepta JSON y la aplicación escucha solo en tu equipo.
 - Los logs no guardan los mensajes.
 
+## Métricas
+
+El núcleo avisa por el puerto `Metricas`; `internal/adaptadores/metricas` lo implementa con Prometheus. La app publica `/metrics` en el puerto 9091, que no sale de Docker. Prometheus lo lee cada 5 segundos y Grafana muestra el panel.
+
+| Métrica | Qué cuenta |
+|---|---|
+| `asistente_consultas_total` | consultas por ruta y resultado |
+| `asistente_bloqueos_total` | bloqueos del guardrail por motivo |
+| `asistente_respuesta_segundos` | tiempo de respuesta con el modelo |
+| `asistente_tokens_total` | tokens usados |
+| `asistente_herramientas_total` | llamadas a herramientas |
+| `asistente_consultas_en_curso` | consultas procesándose |
+
+La alerta `DemasiadosBloqueos` salta con 30 bloqueos en 20 segundos. Se ve en Prometheus; no envía avisos. No distingue usuarios.
+
 ## Pendiente
 
-RAG con Qdrant, caché con Redis, guardrails de salida, evaluaciones, métricas (Prometheus, Grafana, Langfuse) y Kubernetes.
+RAG con Qdrant, caché con Redis, guardrails de salida, evaluaciones, Langfuse y Kubernetes.
+

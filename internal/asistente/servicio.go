@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/lautaroG25/bellanala-asistente/internal/guardrails"
 )
@@ -61,17 +63,26 @@ type Servicio struct {
 	herramientas Herramientas
 	presupuesto  *Presupuesto
 	politicas    string
+	metricas     Metricas
 }
 
-func NuevoServicio(llm LLM, h Herramientas, p *Presupuesto, politicas string) *Servicio {
-	return &Servicio{llm: llm, herramientas: h, presupuesto: p, politicas: politicas}
+func NuevoServicio(llm LLM, h Herramientas, p *Presupuesto, politicas string, m Metricas) *Servicio {
+	return &Servicio{llm: llm, herramientas: h, presupuesto: p, politicas: politicas, metricas: m}
 }
 
-func (s *Servicio) Responder(ctx context.Context, c Consulta) (Contestacion, error) {
+func (s *Servicio) Responder(ctx context.Context, c Consulta) (res Contestacion, err error) {
 	entrada := guardrails.Entrada(c.Mensaje)
 	if entrada.Motivo != guardrails.Permitido {
+		s.metricas.Bloqueo(string(entrada.Motivo))
 		return bloqueo(entrada.Motivo, c.Ruta), nil
 	}
+	// ruta siempre vale catalogo o pedidos, aunque el navegador mande otra cosa.
+	ruta := Elegir(entrada.Texto, c.Ruta)
+	s.metricas.EnCurso(1)
+	defer func() {
+		s.metricas.EnCurso(-1)
+		s.metricas.Consulta(string(ruta), resultadoDe(res, err))
+	}()
 	if PideHumano(entrada.Texto) {
 		return Contestacion{Texto: "¡Claro! Tocá el botón de WhatsApp y te atiende una persona.", Ruta: RutaPedidos, Derivar: true}, nil
 	}
@@ -88,7 +99,6 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (Contestacion, err
 		return Contestacion{Texto: "Por hoy no puedo responder más consultas. Escribinos por WhatsApp.", Ruta: c.Ruta, Derivar: true}, nil
 	}
 
-	ruta := Elegir(entrada.Texto, c.Ruta)
 	sistema := reglasComunes + instrucciones[ruta]
 	if ruta == RutaPedidos {
 		sistema += "\n\n<condiciones_de_compra>\n" + s.politicas + "\n</condiciones_de_compra>"
@@ -101,12 +111,21 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (Contestacion, err
 	mensajes := append(historial(c.Historial), Mensaje{Rol: Usuario, Texto: entrada.Texto})
 	salida := Contestacion{Ruta: ruta, Anonimo: entrada.Texto}
 
+	// Tiempo total del mensaje, incluidas las herramientas.
+	inicio := time.Now()
+	defer func() {
+		duracion := time.Since(inicio)
+		s.metricas.Retraso(duracion)
+		slog.Info("modelo", "duracion", duracion)
+	}()
+
 	for range maxVueltas {
 		r, err := s.llm.Generar(ctx, sistema, mensajes, disponibles)
 		if err != nil {
 			return Contestacion{}, fmt.Errorf("modelo: %w", err)
 		}
 		s.presupuesto.Sumar(r.Tokens)
+		s.metricas.Tokens(r.Tokens)
 		if len(r.Llamadas) == 0 {
 			salida.Texto = strings.TrimSpace(r.Texto)
 			if salida.Texto == "" {
@@ -136,6 +155,7 @@ func (s *Servicio) ejecutar(ctx context.Context, ll Llamada, disponibles []Herra
 	if !slices.ContainsFunc(disponibles, func(h Herramienta) bool { return h.Nombre == ll.Nombre }) {
 		return ResultadoHerramienta{ID: ll.ID, Contenido: "herramienta no disponible", EsError: true}
 	}
+	s.metricas.Herramienta(ll.Nombre)
 	contenido, err := s.herramientas.Llamar(ctx, ll.Nombre, ll.Argumentos)
 	if err != nil {
 		return ResultadoHerramienta{ID: ll.ID, Contenido: err.Error(), EsError: true}
@@ -188,4 +208,17 @@ func bloqueo(m guardrails.Motivo, ruta Ruta) Contestacion {
 		guardrails.Inyeccion: "Solo puedo ayudarte con productos y pedidos de Bellanala.",
 	}
 	return Contestacion{Texto: textos[m], Ruta: ruta, Bloqueo: string(m)}
+}
+
+func resultadoDe(res Contestacion, err error) string {
+	switch {
+	case err != nil:
+		return "error"
+	case res.Pedido != nil:
+		return "pedido"
+	case res.Derivar:
+		return "derivada"
+	default:
+		return "respondida"
+	}
 }

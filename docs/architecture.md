@@ -69,6 +69,21 @@ The tools only read: `preparar_pedido` builds a text and sends or stores nothing
 - The API only accepts JSON and the app only listens on your machine.
 - Logs do not store messages.
 
+## Metrics
+
+The core reports through the `Metricas` port; `internal/adaptadores/metricas` implements it with Prometheus. The app serves `/metrics` on port 9091, which stays inside Docker. Prometheus reads it every 5 seconds and Grafana shows the dashboard.
+
+| Metric | What it counts |
+|---|---|
+| `asistente_consultas_total` | requests by route and result |
+| `asistente_bloqueos_total` | guardrail blocks by reason |
+| `asistente_respuesta_segundos` | response time with the model |
+| `asistente_tokens_total` | tokens used |
+| `asistente_herramientas_total` | tool calls |
+| `asistente_consultas_en_curso` | requests in progress |
+
+The `DemasiadosBloqueos` alert fires at 30 blocks in 20 seconds. It shows in Prometheus; it sends no notifications. It does not tell users apart.
+
 ## Pending
 
-RAG with Qdrant, Redis cache, output guardrails, evals, metrics (Prometheus, Grafana, Langfuse), Kubernetes.
+RAG with Qdrant, Redis cache, output guardrails, evals, Langfuse, Kubernetes.

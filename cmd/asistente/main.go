@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/metricas"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/claude"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/local"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/mcp"
@@ -78,8 +79,9 @@ func ejecutar(ctx context.Context) error {
 		return err
 	}
 
+	medidas := metricas.Nuevo(entorno("LLM_PROVEEDOR", "claude"))
 	servicio := asistente.NuevoServicio(
-		modelo, herramientas, asistente.NuevoPresupuesto(limite), string(politicas))
+		modelo, herramientas, asistente.NuevoPresupuesto(limite), string(politicas), medidas)
 
 	servidor := &http.Server{
 		Addr:              entorno("DIRECCION", "127.0.0.1:8080"),
@@ -88,8 +90,20 @@ func ejecutar(ctx context.Context) error {
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Minute, // los modelos locales son lentos
 	}
+	// Las métricas van en otro puerto, que no se publica fuera de Docker.
+	servidorMetricas := &http.Server{
+		Addr:              entorno("METRICAS_DIRECCION", "127.0.0.1:9091"),
+		Handler:           metricas.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	go func() {
+		if err := servidorMetricas.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("no se publican las métricas", "error", err)
+		}
+	}()
 	go func() {
 		<-ctx.Done()
+		_ = servidorMetricas.Close()
 		limiteCierre, cancelar := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancelar()
 		_ = servidor.Shutdown(limiteCierre)
