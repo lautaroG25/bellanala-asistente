@@ -116,3 +116,8 @@ The catalog is turned into vectors on the first query and rebuilt if it changes.
 ## Response cache
 
 A `Cache` port in the core and a Redis adapter in `internal/adaptadores/cache`. The key is a hash of the models, the prompt and the normalized question. If Redis fails, the app keeps working without cache. Metric: `asistente_cache_total`.
+
+
+## Evaluations
+
+`go run ./cmd/evaluar` measures the top 5 (against PostgreSQL and the embedding model) and the replies (against the running app). Each run is saved in `evals/resultados/` and compared with the previous one.

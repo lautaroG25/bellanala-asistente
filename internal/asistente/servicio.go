@@ -50,6 +50,7 @@ type Consulta struct {
 	Mensaje   string  `json:"mensaje"`
 	Ruta      Ruta    `json:"ruta"` // ruta del turno anterior
 	Historial []Turno `json:"historial"`
+	SinCache  bool    `json:"sin_cache,omitempty"` // lo usan las evaluaciones
 }
 
 type Contestacion struct {
@@ -115,7 +116,7 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (res Contestacion,
 
 	// Una respuesta guardada no gasta tokens, así que se busca antes del límite diario.
 	guardar := ""
-	if s.cache != nil && cacheable(ruta, c.Historial, entrada.Texto) {
+	if s.cache != nil && !c.SinCache && cacheable(ruta, c.Historial, entrada.Texto) {
 		guardar = clave(s.version, sistema, entrada.Texto)
 		texto, ok := s.cache.Leer(ctx, guardar)
 		s.metricas.Cache(ok)

@@ -85,3 +85,12 @@ En un mismo chat, una frase idéntica puede significar otra cosa: "¿y la grande
 | Dejarlo así (elegida) | Seguro y simple | Pocos aciertos dentro de un chat |
 | Incluir el historial en la clave | Seguro | Casi nunca coincide |
 | Usar la caché en preguntas que nombran un producto | Acierta dentro del chat | Hay que detectarlas y responderlas sin historial |
+
+## 2026-12-25: evaluaciones
+
+- Para saber si un cambio de modelo o de prompt mejora o empeora, hay casos fijos en `data/evals/casos.json`.
+- Top 5: acierto en la lista, acierto en el primer puesto y MRR (media de 1/posición).
+- Respuestas: reglas simples (texto esperado o prohibido, ruta, derivación y bloqueo). Se saltan la caché.
+- No usa un modelo como juez: las reglas son gratis y repetibles, pero no miden el tono ni detectan todo dato inventado.
+- No corre en el CI porque necesita los modelos locales.
+- El caché está deshabilitado para estas evaluaciones
