@@ -72,7 +72,7 @@
 ## 2026-12-25: response cache
 
 - A local model takes over a minute; a repeated question should not wait again.
-- Only catalog questions are stored: no previous conversation, no personal data and no tool errors.
+- Only catalog questions are stored: no previous conversation, no personal data masked by the guardrail (names and addresses are not detected) and no tool errors.
 - Exact match (ignores case, accents and punctuation). A semantic cache could confuse similar products.
 - Each reply expires after an hour, so a price change takes that long at most to show.
 
@@ -115,7 +115,7 @@ Chat model `google/gemma-4-12b-qat`, embeddings `text-embedding-bge-m3`, 10 repl
 | Before RAG | 90% | 18 |
 | RAG, 5 products | 100% | 33 |
 | RAG, 3 records | 90% | 32 |
-| `RAG=no` in `.env` (container believed not recreated) | 90% | 33 |
+| ~~`RAG=no` in `.env`, container not recreated~~ (invalid: the change had not been applied) | ~~90%~~ | ~~33~~ |
 | `RAG=no`, container recreated | 100% | 20 |
 
 The top 5 did not change (90% in the list, 80% in first place, MRR 0.82).
