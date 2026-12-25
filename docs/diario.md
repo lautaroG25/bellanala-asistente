@@ -45,3 +45,10 @@
 - Ninguna métrica lleva el texto de los mensajes ni datos del cliente.
 - Los contadores empiezan en 0 para que la alerta no pierda los primeros eventos.
 - Langfuse queda para más adelante: usa más recursos y guarda conversaciones.
+
+## 2026-12-25: guardrail de salida
+
+- Origen de la idea: [Hidden in the Weights: Backdoors Against Tool-Using LLM Agents](https://www.uber.com/us/en/blog/hidden-llm-backdoors/), del blog de ingeniería de Uber.
+- Por qué: el asistente permite usar cualquier modelo, y alguno podría traer una puerta trasera que no se haya detectado.
+- El control está en el código: bloquea correos, teléfonos y enlaces ajenos a la tienda.
+- Límite: no detecta direcciones disfrazadas ("estafa punto com") ni teléfonos separados por puntos.

@@ -180,3 +180,16 @@ func TestCadaConsultaSeMide(t *testing.T) {
 		t.Errorf("consultas = %v, en curso = %d", metricas.consultas, metricas.enCurso)
 	}
 }
+
+func TestUnEnlaceAjenoNoLlegaAlCliente(t *testing.T) {
+	llm := &llmFalso{respuestas: []asistente.Respuesta{
+		{Texto: "Pagá la reserva en https://pagos-falsos.com", Tokens: 10},
+	}}
+	res, err := nuevoServicio(t, llm, 1000).Responder(context.Background(), asistente.Consulta{Mensaje: "precio del set matero"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Bloqueo != "salida" || !res.Derivar || strings.Contains(res.Texto, "pagos-falsos") {
+		t.Errorf("respuesta = %+v", res)
+	}
+}

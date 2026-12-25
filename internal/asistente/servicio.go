@@ -16,6 +16,7 @@ const (
 	HerramientaPedido = "preparar_pedido"
 	maxVueltas        = 5
 	maxHistorial      = 10
+	motivoSalida      = "salida"
 )
 
 const reglasComunes = `Sos el asistente de Bellanala, una tienda de accesorios de tela y sublimación.
@@ -131,6 +132,15 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (res Contestacion,
 			if salida.Texto == "" {
 				break
 			}
+			if !salidaSegura(salida) {
+				s.metricas.Bloqueo(motivoSalida)
+				return Contestacion{
+					Texto:   "No puedo mostrar esa respuesta. Escribinos por WhatsApp.",
+					Ruta:    ruta,
+					Derivar: true,
+					Bloqueo: motivoSalida,
+				}, nil
+			}
 			// En pedidos siempre se ofrece el contacto; la tarjeta de pedido ya trae su botón.
 			salida.Derivar = ruta == RutaPedidos && salida.Pedido == nil
 			return salida, nil
@@ -148,6 +158,21 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (res Contestacion,
 	}
 	salida.Texto, salida.Derivar = "No pude completar la respuesta. Escribinos por WhatsApp.", true
 	return salida, nil
+}
+
+// salidaSegura revisa lo que redactó el modelo: la respuesta y el mensaje del
+// pedido, que incluye texto libre y termina en WhatsApp.
+func salidaSegura(c Contestacion) bool {
+	if !guardrails.SalidaSegura(c.Texto) {
+		return false
+	}
+	if c.Pedido == nil {
+		return true
+	}
+	var pedido struct {
+		Mensaje string `json:"mensaje"`
+	}
+	return json.Unmarshal(c.Pedido, &pedido) == nil && guardrails.SalidaSegura(pedido.Mensaje)
 }
 
 func (s *Servicio) ejecutar(ctx context.Context, ll Llamada, disponibles []Herramienta, salida *Contestacion) ResultadoHerramienta {

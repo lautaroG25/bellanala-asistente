@@ -49,6 +49,7 @@ flowchart TB
 4. **Límite diario:** al agotar los tokens, deriva a WhatsApp.
 5. **Router:** elige `catalogo` o `pedidos`; sin pistas, mantiene la ruta anterior.
 6. **Modelo y herramientas:** como máximo 5 llamadas por mensaje.
+7. **Guardrail de salida:** si la respuesta trae correos, teléfonos o enlaces que no son de la tienda, no se muestra. Cuenta como bloqueo `salida`.
 
 ## Router
 
@@ -86,5 +87,5 @@ La alerta `DemasiadosBloqueos` salta con 30 bloqueos en 20 segundos. Se ve en Pr
 
 ## Pendiente
 
-RAG con Qdrant, caché con Redis, guardrails de salida, evaluaciones, Langfuse y Kubernetes.
+RAG con Qdrant, caché con Redis, evaluaciones, Langfuse y Kubernetes.
 
