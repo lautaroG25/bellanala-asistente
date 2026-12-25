@@ -72,7 +72,7 @@
 ## 2026-12-25: caché de respuestas
 
 - Un modelo local tarda más de un minuto; una pregunta repetida no debería esperar de nuevo.
-- Solo se guardan consultas de catálogo sin conversación previa, sin datos personales y sin errores de herramientas.
+- Solo se guardan consultas de catálogo sin conversación previa, sin datos personales ocultados por el guardrail (nombres y direcciones no se detectan) y sin errores de herramientas.
 - Coincidencia exacta (ignora mayúsculas, tildes y signos). Una caché semántica podría confundir productos parecidos.
 - Cada respuesta vence a la hora, así que un cambio de precio tarda como mucho eso en verse.
 
@@ -115,7 +115,7 @@ Modelo de chat `google/gemma-4-12b-qat`, embeddings `text-embedding-bge-m3`, 10 
 | Antes del RAG | 90 % | 18 |
 | RAG, 5 productos | 100 % | 33 |
 | RAG, 3 fichas | 90 % | 32 |
-| `RAG=no` en `.env` (se cree que sin recrear el contenedor) | 90 % | 33 |
+| ~~`RAG=no` en `.env`, sin recrear el contenedor~~ (inválida: el cambio no se había aplicado) | ~~90 %~~ | ~~33~~ |
 | `RAG=no`, contenedor recreado | 100 % | 20 |
 
 El top 5 no cambió (90 % en la lista, 80 % en el puesto 1, MRR 0,82).
