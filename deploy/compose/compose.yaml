@@ -32,9 +32,18 @@ services:
       - --password=${POSTGRES_PASSWORD}
       - update
 
+  # Solo en la red interna y sin disco: si se reinicia, la caché empieza vacía.
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    security_opt:
+      - no-new-privileges:true
+
   app:
     build: ../..
     depends_on:
+      redis:
+        condition: service_started
       postgres:
         condition: service_healthy
     environment:
@@ -54,6 +63,8 @@ services:
       LLM_MODEL_LOCAL: ${LLM_MODEL_LOCAL:-}
       LLM_URL: ${LLM_URL:-http://host.docker.internal:1234/v1}
       # Vacío = sin búsqueda por significado.
+      CACHE_URL: ${CACHE_URL:-redis://redis:6379}
+      CACHE_DURACION: ${CACHE_DURACION:-1h}
       EMBEDDINGS_MODELO: ${EMBEDDINGS_MODELO:-}
       EMBEDDINGS_URL: ${EMBEDDINGS_URL:-http://host.docker.internal:1234/v1}
     extra_hosts:

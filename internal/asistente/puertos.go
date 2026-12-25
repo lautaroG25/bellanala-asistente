@@ -68,4 +68,5 @@ type Metricas interface {
 	Tokens(cantidad int)
 	Herramienta(nombre string)
 	EnCurso(cambio int) // +1 al empezar y -1 al terminar
+	Cache(acierto bool) // solo cuando se consultó la caché
 }

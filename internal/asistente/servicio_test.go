@@ -193,3 +193,5 @@ func TestUnEnlaceAjenoNoLlegaAlCliente(t *testing.T) {
 		t.Errorf("respuesta = %+v", res)
 	}
 }
+
+func (m *metricasFalsas) Cache(bool) {}

@@ -68,3 +68,20 @@
 
 - Vectors are kept in memory; a catalog this size does not need a vector database.
 - Two-tower is ruled out for now: there is no interaction history to train it.
+
+## 2026-12-25: response cache
+
+- A local model takes over a minute; a repeated question should not wait again.
+- Only catalog questions are stored: no previous conversation, no personal data and no tool errors.
+- Exact match (ignores case, accents and punctuation). A semantic cache could confuse similar products.
+- Each reply expires after an hour, so a price change takes that long at most to show.
+
+### Why the cache only works without previous conversation
+
+Inside a chat, the same sentence can mean something else: "and the big one?" depends on whether we were talking about the blanket or the mate set. So it is only used for the first question (after reloading the page).
+
+| Option | Pro | Con |
+|---|---|---|
+| Keep it as is (chosen) | Safe and simple | Few hits within a chat |
+| Add the history to the key | Safe | Almost never matches |
+| Cache questions that name a product | Hits within a chat | They must be detected and answered without history |

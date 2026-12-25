@@ -68,3 +68,20 @@
 
 - Los vectores se guardan en memoria; con este catálogo no hace falta una base vectorial.
 - Las dos torres quedan descartadas por ahora: no hay historial de interacciones para entrenarlas.
+
+## 2026-12-25: caché de respuestas
+
+- Un modelo local tarda más de un minuto; una pregunta repetida no debería esperar de nuevo.
+- Solo se guardan consultas de catálogo sin conversación previa, sin datos personales y sin errores de herramientas.
+- Coincidencia exacta (ignora mayúsculas, tildes y signos). Una caché semántica podría confundir productos parecidos.
+- Cada respuesta vence a la hora, así que un cambio de precio tarda como mucho eso en verse.
+
+### Por qué la caché solo actúa sin conversación previa
+
+En un mismo chat, una frase idéntica puede significar otra cosa: "¿y la grande?" depende de si antes se habló de la manta o del matero. Por eso solo se usa en la primera pregunta (al recargar la página).
+
+| Opción | A favor | En contra |
+|---|---|---|
+| Dejarlo así (elegida) | Seguro y simple | Pocos aciertos dentro de un chat |
+| Incluir el historial en la clave | Seguro | Casi nunca coincide |
+| Usar la caché en preguntas que nombran un producto | Acierta dentro del chat | Hay que detectarlas y responderlas sin historial |
