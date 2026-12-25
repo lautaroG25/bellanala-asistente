@@ -88,3 +88,26 @@ The `DemasiadosBloqueos` alert fires at 30 blocks in 20 seconds. It shows in Pro
 ## Pending
 
 RAG with Qdrant, Redis cache, evals, Langfuse, Kubernetes.
+
+
+## Search by meaning
+
+```mermaid
+flowchart LR
+    chat[chat model] -->|productos_similares| mcp[MCP server]
+    mcp --> sim[internal/similares]
+    sim --> cat[(catalog)]
+    sim -->|Embedder port| lm[LM Studio /v1/embeddings]
+```
+
+The catalog is turned into vectors on the first query and rebuilt if it changes. Each query becomes another vector and the 5 products with the highest cosine similarity are returned. Enabled with `EMBEDDINGS_MODELO`.
+
+**Why embeddings:** a tag system would be enough for this catalog, and it is the known alternative. Embeddings are used because this is a learning project about AI.
+
+| | Tags | Embeddings |
+|---|---|---|
+| Complexity | Low | Medium |
+| Changes | A `tags` field in the Markdown files, the loader and the database, plus a tool | A second model, an `Embedder` port, an adapter and a vector index |
+| Upkeep | Tag every new product | Recompute vectors when products or model change |
+| Testing | Easy, exact results | Quality has to be tuned and evaluated |
+| Weak point | Only finds what was tagged | Hard to explain why something was recommended |

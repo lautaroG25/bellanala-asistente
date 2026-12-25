@@ -53,6 +53,9 @@ services:
       LLM_PROVEEDOR: ${LLM_PROVEEDOR:-claude}
       LLM_MODEL_LOCAL: ${LLM_MODEL_LOCAL:-}
       LLM_URL: ${LLM_URL:-http://host.docker.internal:1234/v1}
+      # Vacío = sin búsqueda por significado.
+      EMBEDDINGS_MODELO: ${EMBEDDINGS_MODELO:-}
+      EMBEDDINGS_URL: ${EMBEDDINGS_URL:-http://host.docker.internal:1234/v1}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

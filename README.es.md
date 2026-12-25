@@ -10,6 +10,7 @@ Primera versión del asistente:
 
 - Chat web que responde precios, explica cómo comprar y prepara el pedido para WhatsApp.
 - Servidor MCP con herramientas de solo lectura sobre el catálogo.
+- Búsqueda de productos parecidos con embeddings (opcional, con LM Studio).
 - Router con dos rutas: catálogo y pedidos.
 - Guardrail de entrada: límite de tamaño, patrones de prompt injection y ocultado de datos personales.
 - Guardrail de salida: si la respuesta trae correos, teléfonos o enlaces que no son de la tienda, no se muestra.

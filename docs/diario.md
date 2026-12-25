@@ -52,3 +52,19 @@
 - Por qué: el asistente permite usar cualquier modelo, y alguno podría traer una puerta trasera que no se haya detectado.
 - El control está en el código: bloquea correos, teléfonos y enlaces ajenos a la tienda.
 - Límite: no detecta direcciones disfrazadas ("estafa punto com") ni teléfonos separados por puntos.
+
+## 2026-12-25: búsqueda por embeddings
+
+- Con unos 20 productos, un sistema de etiquetas leído por el LLM alcanzaría y sería más simple.
+- Se eligen embeddings a propósito: es un proyecto didáctico de IA y quiero aprender la técnica.
+
+| | Etiquetas | Embeddings |
+|---|---|---|
+| Complejidad | Baja | Media |
+| Cambios | Campo `etiquetas` en los Markdown, la carga y la base, más una herramienta | Segundo modelo, puerto `Embedder`, adaptador e índice de vectores |
+| Mantenimiento | Etiquetar cada producto nuevo | Recalcular vectores al cambiar productos o modelo |
+| Pruebas | Fáciles, resultado exacto | Hay que ajustar y evaluar la calidad |
+| Punto débil | Solo encuentra lo etiquetado | Cuesta explicar por qué recomendó algo |
+
+- Los vectores se guardan en memoria; con este catálogo no hace falta una base vectorial.
+- Las dos torres quedan descartadas por ahora: no hay historial de interacciones para entrenarlas.

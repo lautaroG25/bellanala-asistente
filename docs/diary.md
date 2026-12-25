@@ -52,3 +52,19 @@
 - Why: the assistant accepts any model, and one of them could carry a backdoor nobody has detected.
 - The check lives in code: it blocks emails, phone numbers and links outside the store.
 - Limit: it misses disguised addresses ("scam dot com") and phones separated by dots.
+
+## 2026-12-25: search with embeddings
+
+- With about 20 products, a tag system read by the LLM would be enough and simpler.
+- Embeddings are a deliberate choice: this is a learning project about AI and I want to learn the technique.
+
+| | Tags | Embeddings |
+|---|---|---|
+| Complexity | Low | Medium |
+| Changes | A `tags` field in the Markdown files, the loader and the database, plus a tool | A second model, an `Embedder` port, an adapter and a vector index |
+| Upkeep | Tag every new product | Recompute vectors when products or model change |
+| Testing | Easy, exact results | Quality has to be tuned and evaluated |
+| Weak point | Only finds what was tagged | Hard to explain why something was recommended |
+
+- Vectors are kept in memory; a catalog this size does not need a vector database.
+- Two-tower is ruled out for now: there is no interaction history to train it.

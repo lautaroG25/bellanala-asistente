@@ -89,3 +89,25 @@ La alerta `DemasiadosBloqueos` salta con 30 bloqueos en 20 segundos. Se ve en Pr
 
 RAG con Qdrant, caché con Redis, evaluaciones, Langfuse y Kubernetes.
 
+
+## Búsqueda por significado
+
+```mermaid
+flowchart LR
+    chat[modelo de chat] -->|productos_similares| mcp[servidor MCP]
+    mcp --> sim[internal/similares]
+    sim --> cat[(catálogo)]
+    sim -->|puerto Embedder| lm[LM Studio /v1/embeddings]
+```
+
+El catálogo se convierte en vectores en la primera consulta y se rehace si cambia. Cada consulta se convierte en otro vector y se devuelven los 5 productos con mayor similitud coseno. Se activa con `EMBEDDINGS_MODELO`.
+
+**Por qué embeddings:** con este catálogo bastaría un sistema de etiquetas, que es la alternativa conocida. Se usan embeddings porque es un proyecto didáctico de IA.
+
+| | Etiquetas | Embeddings |
+|---|---|---|
+| Complejidad | Baja | Media |
+| Cambios | Campo `etiquetas` en los Markdown, la carga y la base, más una herramienta | Segundo modelo, puerto `Embedder`, adaptador e índice de vectores |
+| Mantenimiento | Etiquetar cada producto nuevo | Recalcular vectores al cambiar productos o modelo |
+| Pruebas | Fáciles, resultado exacto | Hay que ajustar y evaluar la calidad |
+| Punto débil | Solo encuentra lo etiquetado | Cuesta explicar por qué recomendó algo |
