@@ -87,7 +87,7 @@ La alerta `DemasiadosBloqueos` salta con 30 bloqueos en 20 segundos. Se ve en Pr
 
 ## Pendiente
 
-RAG con Qdrant, evaluaciones, Langfuse y Kubernetes.
+Langfuse y Kubernetes.
 
 
 ## Búsqueda por significado
@@ -121,3 +121,13 @@ Puerto `Cache` en el núcleo y adaptador Redis en `internal/adaptadores/cache`. 
 ## Evaluaciones
 
 `go run ./cmd/evaluar` mide el top 5 (contra PostgreSQL y el modelo de embeddings) y las respuestas (contra la aplicación levantada). Guarda cada corrida en `evals/resultados/` y la compara con la anterior.
+
+
+## RAG
+
+```mermaid
+flowchart LR
+    q[pregunta] --> e[embedding] --> db[(Qdrant: top 5)] --> pr[prompt + productos] --> llm[modelo de chat]
+```
+
+El catálogo se indexa en Qdrant la primera vez. Cada colección lleva un hash del modelo y del contenido, así que un cambio crea una nueva y borra la anterior. Si la recuperación falla, el asistente responde usando las herramientas.

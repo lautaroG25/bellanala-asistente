@@ -68,7 +68,8 @@ type Servicio struct {
 	presupuesto  *Presupuesto
 	politicas    string
 	metricas     Metricas
-	cache        Cache // opcional
+	rag          Recuperador // opcional
+	cache        Cache       // opcional
 	version      string
 }
 
@@ -110,7 +111,11 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (res Contestacion,
 		return Contestacion{}, err
 	}
 
-	if ofrece(disponibles, HerramientaSimilares) {
+	// Con RAG los candidatos ya van en el prompt y el modelo se ahorra una vuelta.
+	if contexto := s.recuperar(ctx, entrada.Texto, c.Historial); contexto != "" {
+		sistema += contexto
+		disponibles = slices.DeleteFunc(disponibles, func(h Herramienta) bool { return h.Nombre == HerramientaSimilares })
+	} else if ofrece(disponibles, HerramientaSimilares) {
 		sistema += reglaSimilares
 	}
 
