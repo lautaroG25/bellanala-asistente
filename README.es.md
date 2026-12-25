@@ -6,8 +6,6 @@ Asistente de compras con IA para Bellanala, una tienda pequeña: responde precio
 
 ## Estado
 
-Primera versión del asistente:
-
 - Chat web que responde precios, explica cómo comprar y prepara el pedido para WhatsApp.
 - Servidor MCP con herramientas de solo lectura sobre el catálogo.
 - Búsqueda de productos parecidos con embeddings (opcional, con LM Studio).

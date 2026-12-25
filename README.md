@@ -6,8 +6,6 @@ AI shopping assistant for Bellanala, a small store: answers prices, explains how
 
 ## Status
 
-First version of the assistant:
-
 - Web chat that answers prices, explains how to buy and prepares a WhatsApp order.
 - MCP server with read-only tools over the catalog.
 - Similar product search with embeddings (optional, through LM Studio).
