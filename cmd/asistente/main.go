@@ -30,6 +30,7 @@ import (
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/mcp"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/metricas"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/postgres"
+	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/qdrant"
 	servidorweb "github.com/lautaroG25/bellanala-asistente/internal/adaptadores/web"
 	"github.com/lautaroG25/bellanala-asistente/internal/asistente"
 	"github.com/lautaroG25/bellanala-asistente/internal/catalogo"
@@ -62,10 +63,16 @@ func ejecutar(ctx context.Context) error {
 
 	catalogoSvc := catalogo.NuevoServicio(postgres.Nuevo(pool))
 	servidorMCP := mcp.NuevoServidor(catalogoSvc, pedidos.NuevoServicio(catalogoSvc))
+	var buscador *similares.Servicio
 	// Sin EMBEDDINGS_MODELO el asistente funciona igual, sin la búsqueda por significado.
 	if nombre := os.Getenv("EMBEDDINGS_MODELO"); nombre != "" {
 		embedder := embeddings.Nuevo(entorno("EMBEDDINGS_URL", "http://localhost:1234/v1"), nombre)
-		mcp.AgregarSimilares(servidorMCP, similares.NuevoServicio(catalogoSvc, embedder))
+		buscador = similares.NuevoServicio(catalogoSvc, embedder)
+		// Sin QDRANT_URL los vectores quedan en memoria.
+		if direccion := os.Getenv("QDRANT_URL"); direccion != "" {
+			buscador.UsarAlmacen(qdrant.Nuevo(direccion), nombre)
+		}
+		mcp.AgregarSimilares(servidorMCP, buscador)
 	}
 	if len(os.Args) > 1 && os.Args[1] == "mcp" {
 		return servidorMCP.Run(ctx, &sdk.StdioTransport{})
@@ -91,6 +98,10 @@ func ejecutar(ctx context.Context) error {
 	medidas := metricas.Nuevo(entorno("LLM_PROVEEDOR", "claude"))
 	servicio := asistente.NuevoServicio(
 		modelo, herramientas, asistente.NuevoPresupuesto(limite), string(politicas), medidas)
+
+	if buscador != nil && entorno("RAG", "no") == "si" {
+		servicio.ConRAG(buscador)
+	}
 
 	// Sin CACHE_URL no hay caché.
 	if direccion := os.Getenv("CACHE_URL"); direccion != "" {

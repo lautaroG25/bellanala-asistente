@@ -87,7 +87,7 @@ The `DemasiadosBloqueos` alert fires at 30 blocks in 20 seconds. It shows in Pro
 
 ## Pending
 
-RAG with Qdrant, evals, Langfuse, Kubernetes.
+Langfuse, Kubernetes.
 
 
 ## Search by meaning
@@ -121,3 +121,13 @@ A `Cache` port in the core and a Redis adapter in `internal/adaptadores/cache`. 
 ## Evaluations
 
 `go run ./cmd/evaluar` measures the top 5 (against PostgreSQL and the embedding model) and the replies (against the running app). Each run is saved in `evals/resultados/` and compared with the previous one.
+
+
+## RAG
+
+```mermaid
+flowchart LR
+    q[question] --> e[embedding] --> db[(Qdrant: top 5)] --> pr[prompt + products] --> llm[chat model]
+```
+
+The catalog is indexed into Qdrant the first time. Each collection carries a hash of the model and the content, so a change creates a new one and deletes the old one. If retrieval fails, the assistant answers using the tools.

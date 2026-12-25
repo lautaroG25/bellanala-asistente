@@ -3,13 +3,13 @@
 package similares
 
 import (
-	"cmp"
 	"context"
 	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
-	"slices"
 	"strings"
 	"sync"
 
@@ -18,6 +18,9 @@ import (
 
 // Maximo es cuántos productos se devuelven.
 const Maximo = 5
+
+// enContexto son menos que el top 5: cada producto del prompt cuesta tiempo.
+const enContexto = 3
 
 // Embedder es el puerto: convierte cada texto en un vector.
 type Embedder interface {
@@ -36,15 +39,22 @@ type Parecido struct {
 type Servicio struct {
 	catalogo Catalogo
 	embedder Embedder
+	almacen  Almacen
+	modelo   string
 
-	// El índice vive en memoria y se rehace solo si cambia el catálogo.
-	mu       sync.Mutex
-	huella   [32]byte
-	vectores [][]float64
+	mu sync.Mutex // para no cargar el índice dos veces a la vez
 }
 
+// NuevoServicio guarda los vectores en memoria.
 func NuevoServicio(c Catalogo, e Embedder) *Servicio {
-	return &Servicio{catalogo: c, embedder: e}
+	return &Servicio{catalogo: c, embedder: e, almacen: &memoria{}}
+}
+
+// UsarAlmacen cambia dónde se guardan los vectores. modelo forma parte de la
+// versión: los vectores de dos modelos distintos no se pueden comparar.
+func (s *Servicio) UsarAlmacen(a Almacen, modelo string) *Servicio {
+	s.almacen, s.modelo = a, modelo
+	return s
 }
 
 // Buscar devuelve los productos más parecidos a la consulta, de mayor a menor.
@@ -60,7 +70,7 @@ func (s *Servicio) Buscar(ctx context.Context, consulta string) ([]Parecido, err
 	if len(productos) == 0 {
 		return []Parecido{}, nil
 	}
-	vectores, err := s.indice(ctx, productos)
+	version, err := s.indexar(ctx, productos)
 	if err != nil {
 		return nil, err
 	}
@@ -71,36 +81,75 @@ func (s *Servicio) Buscar(ctx context.Context, consulta string) ([]Parecido, err
 	if len(q) != 1 {
 		return nil, errors.New("el modelo no devolvió el vector de la consulta")
 	}
-	res := make([]Parecido, len(productos))
-	for i, p := range productos {
-		p.Descripcion = "" // menos tokens para el modelo de chat
-		res[i] = Parecido{Producto: p, Similitud: coseno(q[0], vectores[i])}
-	}
-	slices.SortStableFunc(res, func(a, b Parecido) int { return cmp.Compare(b.Similitud, a.Similitud) })
-	return res[:min(Maximo, len(res))], nil
-}
-
-func (s *Servicio) indice(ctx context.Context, productos []catalogo.Producto) ([][]float64, error) {
-	textos := make([]string, len(productos))
-	for i, p := range productos {
-		textos[i] = texto(p)
-	}
-	huella := sha256.Sum256([]byte(strings.Join(textos, "\x00")))
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.vectores != nil && s.huella == huella {
-		return s.vectores, nil
-	}
-	vectores, err := s.embedder.Embeber(ctx, textos)
+	coincidencias, err := s.almacen.Buscar(ctx, version, q[0], Maximo)
 	if err != nil {
 		return nil, err
 	}
-	if len(vectores) != len(textos) {
-		return nil, fmt.Errorf("se pidieron %d vectores y llegaron %d", len(textos), len(vectores))
+	porID := map[string]catalogo.Producto{}
+	for _, p := range productos {
+		p.Descripcion = "" // menos tokens para el modelo de chat
+		porID[p.ID] = p
 	}
-	s.huella, s.vectores = huella, vectores
-	return vectores, nil
+	res := []Parecido{}
+	for _, c := range coincidencias {
+		if p, ok := porID[c.ID]; ok {
+			res = append(res, Parecido{Producto: p, Similitud: c.Similitud})
+		}
+	}
+	return res, nil
+}
+
+// ficha es lo mínimo que necesita el modelo para contestar.
+type ficha struct {
+	ID        string              `json:"id"`
+	Nombre    string              `json:"nombre"`
+	Resumen   string              `json:"resumen"`
+	Precio    *int                `json:"precio"`
+	Variantes []catalogo.Variante `json:"variantes,omitempty"`
+}
+
+// Contexto es la parte de "recuperación" del RAG: los productos cercanos a la
+// consulta, listos para ponerlos en el prompt.
+func (s *Servicio) Contexto(ctx context.Context, consulta string) (string, error) {
+	parecidos, err := s.Buscar(ctx, consulta)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	for _, p := range parecidos[:min(enContexto, len(parecidos))] {
+		linea, err := json.Marshal(ficha{p.Producto.ID, p.Producto.Nombre, p.Producto.Resumen, p.Producto.Precio, p.Producto.Variantes})
+		if err != nil {
+			return "", err
+		}
+		b.Write(linea)
+		b.WriteByte('\n')
+	}
+	return b.String(), nil
+}
+
+// indexar carga los vectores del catálogo si el almacén no los tiene.
+func (s *Servicio) indexar(ctx context.Context, productos []catalogo.Producto) (string, error) {
+	ids, textos := make([]string, len(productos)), make([]string, len(productos))
+	for i, p := range productos {
+		ids[i], textos[i] = p.ID, texto(p)
+	}
+	suma := sha256.Sum256([]byte(s.modelo + "\x00" + strings.Join(ids, "\x00") + "\x00" + strings.Join(textos, "\x00")))
+	version := hex.EncodeToString(suma[:8])
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	listo, err := s.almacen.Cargado(ctx, version, len(ids))
+	if err != nil || listo {
+		return version, err
+	}
+	vectores, err := s.embedder.Embeber(ctx, textos)
+	if err != nil {
+		return "", err
+	}
+	if len(vectores) != len(textos) {
+		return "", fmt.Errorf("se pidieron %d vectores y llegaron %d", len(textos), len(vectores))
+	}
+	return version, s.almacen.Cargar(ctx, version, ids, vectores)
 }
 
 // texto es lo que "lee" el modelo de cada producto.

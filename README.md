@@ -13,12 +13,13 @@ First version of the assistant:
 - Similar product search with embeddings (optional, through LM Studio).
 - Response cache with Redis.
 - Evaluations for the top 5 and the replies: `go run ./cmd/evaluar`.
+- Optional RAG (`RAG=si`): retrieves products from Qdrant before calling the model.
 - Router with two routes: catalog and orders.
 - Input guardrail: size limit, prompt injection patterns and personal data masking.
 - Output guardrail: a reply with emails, phone numbers or links outside the store is not shown.
 - Claude or a local model (LM Studio), chosen in `.env`.
 
-Not yet: RAG with a vector database and Kubernetes. See the [architecture](docs/architecture.md).
+Not yet: Kubernetes. See the [architecture](docs/architecture.md).
 
 ## Load the catalog (PowerShell)
 

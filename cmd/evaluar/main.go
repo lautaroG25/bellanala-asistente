@@ -26,6 +26,7 @@ import (
 
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/embeddings"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/postgres"
+	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/qdrant"
 	"github.com/lautaroG25/bellanala-asistente/internal/asistente"
 	"github.com/lautaroG25/bellanala-asistente/internal/catalogo"
 	"github.com/lautaroG25/bellanala-asistente/internal/evaluacion"
@@ -105,6 +106,11 @@ func evaluarBusqueda(ctx context.Context, casos []evaluacion.CasoBusqueda) (*eva
 	// Fuera de Docker, la máquina es localhost.
 	direccion := strings.Replace(entorno("EMBEDDINGS_URL", "http://localhost:1234/v1"), "host.docker.internal", "localhost", 1)
 	buscador := similares.NuevoServicio(catalogo.NuevoServicio(postgres.Nuevo(pool)), embeddings.Nuevo(direccion, modelo))
+
+	// Se mide con la misma base vectorial que la aplicación.
+	if direccion := entorno("QDRANT_URL", "http://localhost:6333"); direccion != "memoria" {
+		buscador.UsarAlmacen(qdrant.Nuevo(strings.Replace(direccion, "//qdrant:", "//localhost:", 1)), modelo)
+	}
 
 	fmt.Println("Top 5")
 	posiciones := []int{}

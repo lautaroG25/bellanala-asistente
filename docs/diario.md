@@ -94,3 +94,32 @@ En un mismo chat, una frase idéntica puede significar otra cosa: "¿y la grande
 - No usa un modelo como juez: las reglas son gratis y repetibles, pero no miden el tono ni detectan todo dato inventado.
 - No corre en el CI porque necesita los modelos locales.
 - El caché está deshabilitado para estas evaluaciones
+
+## 2026-12-25: RAG con Qdrant
+
+- Antes el modelo tenía que pedir los productos con una herramienta. Ahora el código los recupera y los pone en el prompt, así se ahorra una vuelta al modelo.
+- Los vectores se guardan en Qdrant. Con 20 productos alcanzaba la memoria; se usa para aprender una base vectorial.
+- Las condiciones de compra van completas en el prompt: son pocas líneas y recortarlas podría ocultar una condición.
+- `RAG=no` permite comparar con las evaluaciones.
+
+### Primera medición del RAG
+
+Respuestas aprobadas: de 90 % a 100 %. Segundos por respuesta: de 18 a 33. El modelo seguía llamando a `productos_similares` aunque ya tenía los productos, así que se redujo el contexto a 3 fichas cortas y se quita esa herramienta cuando hay contexto.
+
+### Resultados y conclusión sobre el RAG
+
+Modelo de chat `google/gemma-4-12b-qat`, embeddings `text-embedding-bge-m3`, 10 casos de respuestas, en local.
+
+| Corrida | Respuestas aprobadas | Segundos por respuesta |
+|---|---|---|
+| Antes del RAG | 90 % | 18 |
+| RAG, 5 productos | 100 % | 33 |
+| RAG, 3 fichas | 90 % | 32 |
+| `RAG=no` en `.env` (se cree que sin recrear el contenedor) | 90 % | 33 |
+| `RAG=no`, contenedor recreado | 100 % | 20 |
+
+El top 5 no cambió (90 % en la lista, 80 % en el puesto 1, MRR 0,82).
+
+**Conclusión:** en este equipo el RAG suma unos 12 s por respuesta sin una mejora clara; el caso en italiano pasa a veces con y sin RAG. Queda desactivado por defecto (`RAG=no`). Qdrant sigue guardando los vectores de `productos_similares`. Son pocas corridas, así que conviene repetir la medición con otro modelo o equipo.
+
+Lección: un cambio en `.env` no se aplica hasta recrear el contenedor.

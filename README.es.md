@@ -13,12 +13,13 @@ Primera versión del asistente:
 - Búsqueda de productos parecidos con embeddings (opcional, con LM Studio).
 - Caché de respuestas con Redis.
 - Evaluaciones del top 5 y de las respuestas: `go run ./cmd/evaluar`.
+- RAG opcional (`RAG=si`): recupera productos en Qdrant antes de llamar al modelo.
 - Router con dos rutas: catálogo y pedidos.
 - Guardrail de entrada: límite de tamaño, patrones de prompt injection y ocultado de datos personales.
 - Guardrail de salida: si la respuesta trae correos, teléfonos o enlaces que no son de la tienda, no se muestra.
 - Claude o un modelo local (LM Studio), elegido en `.env`.
 
-Todavía no: RAG con base vectorial ni Kubernetes. Ver la [arquitectura](docs/arquitectura.md).
+Todavía no: Kubernetes. Ver la [arquitectura](docs/arquitectura.md).
 
 ## Cargar el catálogo (PowerShell)
 

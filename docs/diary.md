@@ -94,3 +94,32 @@ Inside a chat, the same sentence can mean something else: "and the big one?" dep
 - No model acts as judge: rules are free and repeatable, but they do not measure tone or catch every made-up fact.
 - It does not run in CI because it needs the local models.
 - The cache is disabled for these evaluations
+
+## 2026-12-25: RAG with Qdrant
+
+- Before, the model had to request products through a tool. Now the code retrieves them and puts them in the prompt, saving one model round trip.
+- Vectors are stored in Qdrant. Memory was enough for 20 products; it is used to learn a vector database.
+- Purchase conditions go whole into the prompt: they are a few lines and trimming could hide one.
+- `RAG=no` allows comparing with the evaluations.
+
+### First RAG measurement
+
+Replies passed: 90% to 100%. Seconds per reply: 18 to 33. The model kept calling `productos_similares` even with the products at hand, so the context was cut to 3 short records and that tool is removed when there is context.
+
+### RAG results and conclusion
+
+Chat model `google/gemma-4-12b-qat`, embeddings `text-embedding-bge-m3`, 10 reply cases, run locally.
+
+| Run | Replies passed | Seconds per reply |
+|---|---|---|
+| Before RAG | 90% | 18 |
+| RAG, 5 products | 100% | 33 |
+| RAG, 3 records | 90% | 32 |
+| `RAG=no` in `.env` (container believed not recreated) | 90% | 33 |
+| `RAG=no`, container recreated | 100% | 20 |
+
+The top 5 did not change (90% in the list, 80% in first place, MRR 0.82).
+
+**Conclusion:** on this machine RAG adds about 12 s per reply without a clear improvement; the Italian case passes only sometimes, with and without it. It is off by default (`RAG=no`). Qdrant still stores the vectors for `productos_similares`. These are few runs, so it is worth measuring again with another model or machine.
+
+Lesson: a change in `.env` does not apply until the container is recreated.
