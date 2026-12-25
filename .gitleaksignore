@@ -1,0 +1,3 @@
+# Direcciones inventadas para probar el guardrail de salida
+2800e0bf28281493241abe7c5efaa660945be03a6c81c676707dccc7005ae88b:internal/guardrails/salida_test.go:email:20
+2800e0bf28281493241abe7c5efaa660945be03a6c81c676707dccc7005ae88b:internal/guardrails/salida_test.go:email:22

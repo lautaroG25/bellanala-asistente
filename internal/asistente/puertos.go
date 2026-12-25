@@ -5,6 +5,7 @@ package asistente
 import (
 	"context"
 	"encoding/json"
+	"time"
 )
 
 type Rol string
@@ -56,4 +57,16 @@ type LLM interface {
 type Herramientas interface {
 	Listar(ctx context.Context) ([]Herramienta, error)
 	Llamar(ctx context.Context, nombre string, argumentos json.RawMessage) (string, error)
+}
+
+// Metricas es el puerto de medición. El núcleo avisa qué pasó y no sabe quién lo registra.
+// Ningún método recibe el texto de los mensajes.
+type Metricas interface {
+	Bloqueo(motivo string)
+	Consulta(ruta, resultado string) // resultado: respondida, derivada, pedido o error
+	Retraso(duracion time.Duration)
+	Tokens(cantidad int)
+	Herramienta(nombre string)
+	EnCurso(cambio int) // +1 al empezar y -1 al terminar
+	Cache(acierto bool) // solo cuando se consultó la caché
 }

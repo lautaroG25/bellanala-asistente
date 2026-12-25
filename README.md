@@ -6,15 +6,18 @@ AI shopping assistant for Bellanala, a small store: answers prices, explains how
 
 ## Status
 
-First version of the assistant:
-
 - Web chat that answers prices, explains how to buy and prepares a WhatsApp order.
 - MCP server with read-only tools over the catalog.
+- Similar product search with embeddings (optional, through LM Studio).
+- Response cache with Redis.
+- Evaluations for the top 5 and the replies: `go run ./cmd/evaluar`.
+- Optional RAG (`RAG=si`): retrieves products from Qdrant before calling the model.
 - Router with two routes: catalog and orders.
 - Input guardrail: size limit, prompt injection patterns and personal data masking.
+- Output guardrail: a reply with emails, phone numbers or links outside the store is not shown.
 - Claude or a local model (LM Studio), chosen in `.env`.
 
-Not yet: RAG, response cache, output guardrails, metrics and Kubernetes. See the [architecture](docs/architecture.md).
+Not yet: Kubernetes. See the [architecture](docs/architecture.md).
 
 ## Load the catalog (PowerShell)
 
@@ -49,3 +52,18 @@ Open http://localhost:8080. Use `make logs` to see errors, `make test` to run th
 2. Open http://localhost:1234/v1/models and copy the model `id`.
 3. In `.env` set `LLM_PROVEEDOR=local` and `LLM_MODEL_LOCAL=<id>`.
 4. Run `make app`.
+
+## Metrics
+
+```powershell
+docker compose --env-file .env -f deploy/compose/compose.yaml up -d --build app prometheus grafana
+```
+
+- Grafana: http://localhost:3000 (user `admin`, password `GRAFANA_PASSWORD`), dashboard "Asistente Bellanala".
+- Prometheus: http://localhost:9090, with the `DemasiadosBloqueos` alert in the Alerts tab.
+
+Message text is never stored.
+
+## References
+
+- Uber Engineering, [Hidden in the Weights: Backdoors Against Tool-Using LLM Agents](https://www.uber.com/us/en/blog/hidden-llm-backdoors/) (2026): the idea behind the output guardrail.

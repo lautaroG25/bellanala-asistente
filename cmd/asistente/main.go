@@ -16,20 +16,26 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/cache"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/claude"
+	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/embeddings"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/local"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/mcp"
+	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/metricas"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/postgres"
+	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/qdrant"
 	servidorweb "github.com/lautaroG25/bellanala-asistente/internal/adaptadores/web"
 	"github.com/lautaroG25/bellanala-asistente/internal/asistente"
 	"github.com/lautaroG25/bellanala-asistente/internal/catalogo"
 	"github.com/lautaroG25/bellanala-asistente/internal/pedidos"
+	"github.com/lautaroG25/bellanala-asistente/internal/similares"
 	"github.com/lautaroG25/bellanala-asistente/web"
 )
 
@@ -57,6 +63,17 @@ func ejecutar(ctx context.Context) error {
 
 	catalogoSvc := catalogo.NuevoServicio(postgres.Nuevo(pool))
 	servidorMCP := mcp.NuevoServidor(catalogoSvc, pedidos.NuevoServicio(catalogoSvc))
+	var buscador *similares.Servicio
+	// Sin EMBEDDINGS_MODELO el asistente funciona igual, sin la búsqueda por significado.
+	if nombre := os.Getenv("EMBEDDINGS_MODELO"); nombre != "" {
+		embedder := embeddings.Nuevo(entorno("EMBEDDINGS_URL", "http://localhost:1234/v1"), nombre)
+		buscador = similares.NuevoServicio(catalogoSvc, embedder)
+		// Sin QDRANT_URL los vectores quedan en memoria.
+		if direccion := os.Getenv("QDRANT_URL"); direccion != "" {
+			buscador.UsarAlmacen(qdrant.Nuevo(direccion), nombre)
+		}
+		mcp.AgregarSimilares(servidorMCP, buscador)
+	}
 	if len(os.Args) > 1 && os.Args[1] == "mcp" {
 		return servidorMCP.Run(ctx, &sdk.StdioTransport{})
 	}
@@ -78,8 +95,29 @@ func ejecutar(ctx context.Context) error {
 		return err
 	}
 
+	medidas := metricas.Nuevo(entorno("LLM_PROVEEDOR", "claude"))
 	servicio := asistente.NuevoServicio(
-		modelo, herramientas, asistente.NuevoPresupuesto(limite), string(politicas))
+		modelo, herramientas, asistente.NuevoPresupuesto(limite), string(politicas), medidas)
+
+	if buscador != nil && entorno("RAG", "no") == "si" {
+		servicio.ConRAG(buscador)
+	}
+
+	// Sin CACHE_URL no hay caché.
+	if direccion := os.Getenv("CACHE_URL"); direccion != "" {
+		duracion, err := time.ParseDuration(entorno("CACHE_DURACION", "1h"))
+		if err != nil {
+			return fmt.Errorf("CACHE_DURACION: %w", err)
+		}
+		redis, err := cache.Nuevo(direccion, duracion)
+		if err != nil {
+			return err
+		}
+		defer redis.Cerrar()
+		version := strings.Join([]string{os.Getenv("LLM_PROVEEDOR"), os.Getenv("LLM_MODEL"),
+			os.Getenv("LLM_MODEL_LOCAL"), os.Getenv("EMBEDDINGS_MODELO")}, "|")
+		servicio.ConCache(redis, version)
+	}
 
 	servidor := &http.Server{
 		Addr:              entorno("DIRECCION", "127.0.0.1:8080"),
@@ -88,8 +126,20 @@ func ejecutar(ctx context.Context) error {
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Minute, // los modelos locales son lentos
 	}
+	// Las métricas van en otro puerto, que no se publica fuera de Docker.
+	servidorMetricas := &http.Server{
+		Addr:              entorno("METRICAS_DIRECCION", "127.0.0.1:9091"),
+		Handler:           metricas.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+	}
+	go func() {
+		if err := servidorMetricas.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("no se publican las métricas", "error", err)
+		}
+	}()
 	go func() {
 		<-ctx.Done()
+		_ = servidorMetricas.Close()
 		limiteCierre, cancelar := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancelar()
 		_ = servidor.Shutdown(limiteCierre)
