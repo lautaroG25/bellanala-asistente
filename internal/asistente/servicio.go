@@ -67,6 +67,8 @@ type Servicio struct {
 	presupuesto  *Presupuesto
 	politicas    string
 	metricas     Metricas
+	cache        Cache // opcional
+	version      string
 }
 
 func NuevoServicio(llm LLM, h Herramientas, p *Presupuesto, politicas string, m Metricas) *Servicio {
@@ -98,10 +100,6 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (res Contestacion,
 			Anonimo: entrada.Texto,
 		}, nil
 	}
-	if !s.presupuesto.Disponible() {
-		return Contestacion{Texto: "Por hoy no puedo responder más consultas. Escribinos por WhatsApp.", Ruta: c.Ruta, Derivar: true}, nil
-	}
-
 	sistema := reglasComunes + instrucciones[ruta]
 	if ruta == RutaPedidos {
 		sistema += "\n\n<condiciones_de_compra>\n" + s.politicas + "\n</condiciones_de_compra>"
@@ -115,6 +113,20 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (res Contestacion,
 		sistema += reglaSimilares
 	}
 
+	// Una respuesta guardada no gasta tokens, así que se busca antes del límite diario.
+	guardar := ""
+	if s.cache != nil && cacheable(ruta, c.Historial, entrada.Texto) {
+		guardar = clave(s.version, sistema, entrada.Texto)
+		texto, ok := s.cache.Leer(ctx, guardar)
+		s.metricas.Cache(ok)
+		if ok {
+			return Contestacion{Texto: texto, Ruta: ruta, Anonimo: entrada.Texto}, nil
+		}
+	}
+	if !s.presupuesto.Disponible() {
+		return Contestacion{Texto: "Por hoy no puedo responder más consultas. Escribinos por WhatsApp.", Ruta: c.Ruta, Derivar: true}, nil
+	}
+
 	mensajes := append(historial(c.Historial), Mensaje{Rol: Usuario, Texto: entrada.Texto})
 	salida := Contestacion{Ruta: ruta, Anonimo: entrada.Texto}
 
@@ -126,6 +138,7 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (res Contestacion,
 		slog.Info("modelo", "duracion", duracion)
 	}()
 
+	fallo := false
 	for range maxVueltas {
 		r, err := s.llm.Generar(ctx, sistema, mensajes, disponibles)
 		if err != nil {
@@ -149,11 +162,17 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (res Contestacion,
 			}
 			// En pedidos siempre se ofrece el contacto; la tarjeta de pedido ya trae su botón.
 			salida.Derivar = ruta == RutaPedidos && salida.Pedido == nil
+			// No se guarda una respuesta que salió de una herramienta con error.
+			if guardar != "" && !fallo {
+				s.cache.Guardar(ctx, guardar, salida.Texto)
+			}
 			return salida, nil
 		}
 		resultados := make([]ResultadoHerramienta, 0, len(r.Llamadas))
 		for _, ll := range r.Llamadas {
-			resultados = append(resultados, s.ejecutar(ctx, ll, disponibles, &salida))
+			r := s.ejecutar(ctx, ll, disponibles, &salida)
+			fallo = fallo || r.EsError
+			resultados = append(resultados, r)
 		}
 		mensajes = append(mensajes,
 			Mensaje{Rol: Asistente, Crudo: r.Crudo},

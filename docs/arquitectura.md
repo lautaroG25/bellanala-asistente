@@ -87,7 +87,7 @@ La alerta `DemasiadosBloqueos` salta con 30 bloqueos en 20 segundos. Se ve en Pr
 
 ## Pendiente
 
-RAG con Qdrant, caché con Redis, evaluaciones, Langfuse y Kubernetes.
+RAG con Qdrant, evaluaciones, Langfuse y Kubernetes.
 
 
 ## Búsqueda por significado
@@ -111,3 +111,8 @@ El catálogo se convierte en vectores en la primera consulta y se rehace si camb
 | Mantenimiento | Etiquetar cada producto nuevo | Recalcular vectores al cambiar productos o modelo |
 | Pruebas | Fáciles, resultado exacto | Hay que ajustar y evaluar la calidad |
 | Punto débil | Solo encuentra lo etiquetado | Cuesta explicar por qué recomendó algo |
+
+
+## Caché de respuestas
+
+Puerto `Cache` en el núcleo y adaptador Redis en `internal/adaptadores/cache`. La clave es un hash de los modelos, el prompt y la pregunta normalizada. Si Redis falla, la aplicación sigue sin caché. Métrica: `asistente_cache_total`.

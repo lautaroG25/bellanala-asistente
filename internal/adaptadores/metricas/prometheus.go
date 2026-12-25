@@ -16,6 +16,7 @@ type Prometheus struct {
 	tokens       prometheus.Counter
 	herramientas *prometheus.CounterVec
 	enCurso      prometheus.Gauge
+	cache        *prometheus.CounterVec
 }
 
 // Nuevo crea y registra las métricas. Se llama una sola vez, al arrancar.
@@ -38,8 +39,11 @@ func Nuevo(proveedor string) *Prometheus {
 		herramientas: contador("asistente_herramientas_total", "Llamadas a herramientas", "herramienta"),
 		enCurso: prometheus.NewGauge(prometheus.GaugeOpts{
 			Name: "asistente_consultas_en_curso", Help: "Consultas procesándose ahora", ConstLabels: comunes}),
+		cache: contador("asistente_cache_total", "Búsquedas en la caché", "resultado"),
 	}
-	prometheus.MustRegister(p.bloqueos, p.consultas, p.retraso, p.tokens, p.herramientas, p.enCurso)
+	prometheus.MustRegister(p.bloqueos, p.consultas, p.retraso, p.tokens, p.herramientas, p.enCurso, p.cache)
+	p.cache.WithLabelValues("acierto")
+	p.cache.WithLabelValues("fallo")
 
 	// Las series empiezan en 0: si nacieran con el primer evento, increase() no lo contaría.
 	for _, motivo := range []string{"vacio", "muy_largo", "inyeccion"} {
@@ -73,3 +77,11 @@ func (p *Prometheus) Tokens(cantidad int) { p.tokens.Add(float64(max(cantidad, 0
 func (p *Prometheus) Herramienta(nombre string) { p.herramientas.WithLabelValues(nombre).Inc() }
 
 func (p *Prometheus) EnCurso(cambio int) { p.enCurso.Add(float64(cambio)) }
+
+func (p *Prometheus) Cache(acierto bool) {
+	resultado := "fallo"
+	if acierto {
+		resultado = "acierto"
+	}
+	p.cache.WithLabelValues(resultado).Inc()
+}

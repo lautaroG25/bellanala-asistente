@@ -11,12 +11,13 @@ Primera versión del asistente:
 - Chat web que responde precios, explica cómo comprar y prepara el pedido para WhatsApp.
 - Servidor MCP con herramientas de solo lectura sobre el catálogo.
 - Búsqueda de productos parecidos con embeddings (opcional, con LM Studio).
+- Caché de respuestas con Redis.
 - Router con dos rutas: catálogo y pedidos.
 - Guardrail de entrada: límite de tamaño, patrones de prompt injection y ocultado de datos personales.
 - Guardrail de salida: si la respuesta trae correos, teléfonos o enlaces que no son de la tienda, no se muestra.
 - Claude o un modelo local (LM Studio), elegido en `.env`.
 
-Todavía no: RAG, caché de respuestas, ni Kubernetes. Ver la [arquitectura](docs/arquitectura.md).
+Todavía no: RAG con base vectorial ni Kubernetes. Ver la [arquitectura](docs/arquitectura.md).
 
 ## Cargar el catálogo (PowerShell)
 

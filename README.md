@@ -11,12 +11,13 @@ First version of the assistant:
 - Web chat that answers prices, explains how to buy and prepares a WhatsApp order.
 - MCP server with read-only tools over the catalog.
 - Similar product search with embeddings (optional, through LM Studio).
+- Response cache with Redis.
 - Router with two routes: catalog and orders.
 - Input guardrail: size limit, prompt injection patterns and personal data masking.
 - Output guardrail: a reply with emails, phone numbers or links outside the store is not shown.
 - Claude or a local model (LM Studio), chosen in `.env`.
 
-Not yet: RAG, response cache and Kubernetes. See the [architecture](docs/architecture.md).
+Not yet: RAG with a vector database and Kubernetes. See the [architecture](docs/architecture.md).
 
 ## Load the catalog (PowerShell)
 

@@ -87,7 +87,7 @@ The `DemasiadosBloqueos` alert fires at 30 blocks in 20 seconds. It shows in Pro
 
 ## Pending
 
-RAG with Qdrant, Redis cache, evals, Langfuse, Kubernetes.
+RAG with Qdrant, evals, Langfuse, Kubernetes.
 
 
 ## Search by meaning
@@ -111,3 +111,8 @@ The catalog is turned into vectors on the first query and rebuilt if it changes.
 | Upkeep | Tag every new product | Recompute vectors when products or model change |
 | Testing | Easy, exact results | Quality has to be tuned and evaluated |
 | Weak point | Only finds what was tagged | Hard to explain why something was recommended |
+
+
+## Response cache
+
+A `Cache` port in the core and a Redis adapter in `internal/adaptadores/cache`. The key is a hash of the models, the prompt and the normalized question. If Redis fails, the app keeps working without cache. Metric: `asistente_cache_total`.

@@ -16,12 +16,14 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/cache"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/claude"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/embeddings"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/local"
@@ -89,6 +91,22 @@ func ejecutar(ctx context.Context) error {
 	medidas := metricas.Nuevo(entorno("LLM_PROVEEDOR", "claude"))
 	servicio := asistente.NuevoServicio(
 		modelo, herramientas, asistente.NuevoPresupuesto(limite), string(politicas), medidas)
+
+	// Sin CACHE_URL no hay caché.
+	if direccion := os.Getenv("CACHE_URL"); direccion != "" {
+		duracion, err := time.ParseDuration(entorno("CACHE_DURACION", "1h"))
+		if err != nil {
+			return fmt.Errorf("CACHE_DURACION: %w", err)
+		}
+		redis, err := cache.Nuevo(direccion, duracion)
+		if err != nil {
+			return err
+		}
+		defer redis.Cerrar()
+		version := strings.Join([]string{os.Getenv("LLM_PROVEEDOR"), os.Getenv("LLM_MODEL"),
+			os.Getenv("LLM_MODEL_LOCAL"), os.Getenv("EMBEDDINGS_MODELO")}, "|")
+		servicio.ConCache(redis, version)
+	}
 
 	servidor := &http.Server{
 		Addr:              entorno("DIRECCION", "127.0.0.1:8080"),
