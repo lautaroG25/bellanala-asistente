@@ -10,6 +10,7 @@ First version of the assistant:
 
 - Web chat that answers prices, explains how to buy and prepares a WhatsApp order.
 - MCP server with read-only tools over the catalog.
+- Similar product search with embeddings (optional, through LM Studio).
 - Router with two routes: catalog and orders.
 - Input guardrail: size limit, prompt injection patterns and personal data masking.
 - Output guardrail: a reply with emails, phone numbers or links outside the store is not shown.

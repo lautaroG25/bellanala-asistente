@@ -22,15 +22,17 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
-	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/metricas"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/claude"
+	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/embeddings"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/local"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/mcp"
+	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/metricas"
 	"github.com/lautaroG25/bellanala-asistente/internal/adaptadores/postgres"
 	servidorweb "github.com/lautaroG25/bellanala-asistente/internal/adaptadores/web"
 	"github.com/lautaroG25/bellanala-asistente/internal/asistente"
 	"github.com/lautaroG25/bellanala-asistente/internal/catalogo"
 	"github.com/lautaroG25/bellanala-asistente/internal/pedidos"
+	"github.com/lautaroG25/bellanala-asistente/internal/similares"
 	"github.com/lautaroG25/bellanala-asistente/web"
 )
 
@@ -58,6 +60,11 @@ func ejecutar(ctx context.Context) error {
 
 	catalogoSvc := catalogo.NuevoServicio(postgres.Nuevo(pool))
 	servidorMCP := mcp.NuevoServidor(catalogoSvc, pedidos.NuevoServicio(catalogoSvc))
+	// Sin EMBEDDINGS_MODELO el asistente funciona igual, sin la búsqueda por significado.
+	if nombre := os.Getenv("EMBEDDINGS_MODELO"); nombre != "" {
+		embedder := embeddings.Nuevo(entorno("EMBEDDINGS_URL", "http://localhost:1234/v1"), nombre)
+		mcp.AgregarSimilares(servidorMCP, similares.NuevoServicio(catalogoSvc, embedder))
+	}
 	if len(os.Args) > 1 && os.Args[1] == "mcp" {
 		return servidorMCP.Run(ctx, &sdk.StdioTransport{})
 	}

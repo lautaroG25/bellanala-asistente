@@ -13,10 +13,12 @@ import (
 )
 
 const (
-	HerramientaPedido = "preparar_pedido"
-	maxVueltas        = 5
-	maxHistorial      = 10
-	motivoSalida      = "salida"
+	HerramientaPedido    = "preparar_pedido"
+	HerramientaSimilares = "productos_similares"
+	reglaSimilares       = "\nSi el cliente describe lo que busca (un uso, una ocasión o para quién es) en vez de nombrar un producto, llamá primero a productos_similares y recomendá solo lo que sirva de esa lista."
+	maxVueltas           = 5
+	maxHistorial         = 10
+	motivoSalida         = "salida"
 )
 
 const reglasComunes = `Sos el asistente de Bellanala, una tienda de accesorios de tela y sublimación.
@@ -109,6 +111,10 @@ func (s *Servicio) Responder(ctx context.Context, c Consulta) (res Contestacion,
 		return Contestacion{}, err
 	}
 
+	if ofrece(disponibles, HerramientaSimilares) {
+		sistema += reglaSimilares
+	}
+
 	mensajes := append(historial(c.Historial), Mensaje{Rol: Usuario, Texto: entrada.Texto})
 	salida := Contestacion{Ruta: ruta, Anonimo: entrada.Texto}
 
@@ -177,10 +183,11 @@ func salidaSegura(c Contestacion) bool {
 
 func (s *Servicio) ejecutar(ctx context.Context, ll Llamada, disponibles []Herramienta, salida *Contestacion) ResultadoHerramienta {
 	// Solo se ejecutan las herramientas ofrecidas en esta ruta.
-	if !slices.ContainsFunc(disponibles, func(h Herramienta) bool { return h.Nombre == ll.Nombre }) {
+	if !ofrece(disponibles, ll.Nombre) {
 		return ResultadoHerramienta{ID: ll.ID, Contenido: "herramienta no disponible", EsError: true}
 	}
 	s.metricas.Herramienta(ll.Nombre)
+	slog.Info("herramienta", "nombre", ll.Nombre) // sin argumentos: pueden traer texto del cliente
 	contenido, err := s.herramientas.Llamar(ctx, ll.Nombre, ll.Argumentos)
 	if err != nil {
 		return ResultadoHerramienta{ID: ll.ID, Contenido: err.Error(), EsError: true}
@@ -189,6 +196,10 @@ func (s *Servicio) ejecutar(ctx context.Context, ll Llamada, disponibles []Herra
 		salida.Pedido = json.RawMessage(contenido)
 	}
 	return ResultadoHerramienta{ID: ll.ID, Contenido: contenido}
+}
+
+func ofrece(herramientas []Herramienta, nombre string) bool {
+	return slices.ContainsFunc(herramientas, func(h Herramienta) bool { return h.Nombre == nombre })
 }
 
 // herramientasDe limita cada ruta a lo que necesita.
