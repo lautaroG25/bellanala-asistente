@@ -116,3 +116,8 @@ El catálogo se convierte en vectores en la primera consulta y se rehace si camb
 ## Caché de respuestas
 
 Puerto `Cache` en el núcleo y adaptador Redis en `internal/adaptadores/cache`. La clave es un hash de los modelos, el prompt y la pregunta normalizada. Si Redis falla, la aplicación sigue sin caché. Métrica: `asistente_cache_total`.
+
+
+## Evaluaciones
+
+`go run ./cmd/evaluar` mide el top 5 (contra PostgreSQL y el modelo de embeddings) y las respuestas (contra la aplicación levantada). Guarda cada corrida en `evals/resultados/` y la compara con la anterior.

@@ -12,6 +12,7 @@ Primera versión del asistente:
 - Servidor MCP con herramientas de solo lectura sobre el catálogo.
 - Búsqueda de productos parecidos con embeddings (opcional, con LM Studio).
 - Caché de respuestas con Redis.
+- Evaluaciones del top 5 y de las respuestas: `go run ./cmd/evaluar`.
 - Router con dos rutas: catálogo y pedidos.
 - Guardrail de entrada: límite de tamaño, patrones de prompt injection y ocultado de datos personales.
 - Guardrail de salida: si la respuesta trae correos, teléfonos o enlaces que no son de la tienda, no se muestra.

@@ -37,3 +37,7 @@ go.work.sum
 .venv/
 __pycache__/
 .ipynb_checkpoints/
+
+
+# Resultados de las evaluaciones
+evals/resultados/

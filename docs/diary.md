@@ -85,3 +85,12 @@ Inside a chat, the same sentence can mean something else: "and the big one?" dep
 | Keep it as is (chosen) | Safe and simple | Few hits within a chat |
 | Add the history to the key | Safe | Almost never matches |
 | Cache questions that name a product | Hits within a chat | They must be detected and answered without history |
+
+## 2026-12-25: evaluations
+
+- Fixed cases in `data/evals/casos.json` tell whether a model or prompt change helps or hurts.
+- Top 5: hit in the list, hit in first place and MRR (mean of 1/position).
+- Replies: simple rules (expected or forbidden text, route, handoff and block). They skip the cache.
+- No model acts as judge: rules are free and repeatable, but they do not measure tone or catch every made-up fact.
+- It does not run in CI because it needs the local models.
+- The cache is disabled for these evaluations

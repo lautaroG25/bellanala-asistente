@@ -12,6 +12,7 @@ First version of the assistant:
 - MCP server with read-only tools over the catalog.
 - Similar product search with embeddings (optional, through LM Studio).
 - Response cache with Redis.
+- Evaluations for the top 5 and the replies: `go run ./cmd/evaluar`.
 - Router with two routes: catalog and orders.
 - Input guardrail: size limit, prompt injection patterns and personal data masking.
 - Output guardrail: a reply with emails, phone numbers or links outside the store is not shown.
