@@ -45,3 +45,10 @@
 - No metric carries message text or customer data.
 - Counters start at 0 so the alert does not miss the first events.
 - Langfuse comes later: it needs more resources and stores conversations.
+
+## 2026-12-25: output guardrail
+
+- Where the idea came from: [Hidden in the Weights: Backdoors Against Tool-Using LLM Agents](https://www.uber.com/us/en/blog/hidden-llm-backdoors/), from the Uber engineering blog.
+- Why: the assistant accepts any model, and one of them could carry a backdoor nobody has detected.
+- The check lives in code: it blocks emails, phone numbers and links outside the store.
+- Limit: it misses disguised addresses ("scam dot com") and phones separated by dots.

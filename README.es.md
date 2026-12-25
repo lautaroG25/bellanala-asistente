@@ -12,9 +12,10 @@ Primera versión del asistente:
 - Servidor MCP con herramientas de solo lectura sobre el catálogo.
 - Router con dos rutas: catálogo y pedidos.
 - Guardrail de entrada: límite de tamaño, patrones de prompt injection y ocultado de datos personales.
+- Guardrail de salida: si la respuesta trae correos, teléfonos o enlaces que no son de la tienda, no se muestra.
 - Claude o un modelo local (LM Studio), elegido en `.env`.
 
-Todavía no: RAG, caché de respuestas, guardrails de salida, ni Kubernetes. Ver la [arquitectura](docs/arquitectura.md).
+Todavía no: RAG, caché de respuestas, ni Kubernetes. Ver la [arquitectura](docs/arquitectura.md).
 
 ## Cargar el catálogo (PowerShell)
 
@@ -60,3 +61,7 @@ docker compose --env-file .env -f deploy/compose/compose.yaml up -d --build app 
 - Prometheus: http://localhost:9090, con la alerta `DemasiadosBloqueos` en la pestaña Alerts.
 
 No se guarda el texto de los mensajes.
+
+## Bibliografía
+
+- Uber Engineering, [Hidden in the Weights: Backdoors Against Tool-Using LLM Agents](https://www.uber.com/us/en/blog/hidden-llm-backdoors/) (2026): origen del guardrail de salida.

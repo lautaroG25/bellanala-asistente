@@ -49,6 +49,7 @@ flowchart TB
 4. **Daily limit:** once tokens run out, it points to WhatsApp.
 5. **Router:** picks `catalogo` or `pedidos`; with no clues it keeps the previous route.
 6. **Model and tools:** at most 5 calls per message.
+7. **Output guardrail:** a reply with emails, phone numbers or links outside the store is not shown. It counts as a `salida` block.
 
 ## Router
 
@@ -86,4 +87,4 @@ The `DemasiadosBloqueos` alert fires at 30 blocks in 20 seconds. It shows in Pro
 
 ## Pending
 
-RAG with Qdrant, Redis cache, output guardrails, evals, Langfuse, Kubernetes.
+RAG with Qdrant, Redis cache, evals, Langfuse, Kubernetes.
